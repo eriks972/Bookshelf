@@ -1,0 +1,2 @@
+# Architecture
+SwiftUI feature folders, SwiftData local persistence, no backend. Direct query and model context use in simple views; introduce view models or service protocols when complexity warrants them. Book and Shelf have a provisional one-to-many relationship with nullify deletion. Reading status is persisted as a string. IDs are UUIDs; ISBN is optional and not unique because multiple copies may be owned. No CloudKit entitlement or network service yet. Review schema migration and sync constraints before enabling CloudKit.

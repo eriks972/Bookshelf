@@ -1,0 +1,245 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0352B0E4828E481CB8B5F4D2 /* Bookcase/Core/Models/Book.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2523C5428CE840F4A3DA9F84 /* Bookcase/Core/Models/Book.swift */; };
+		093B8D6C61254926ADEA32EE /* Bookcase/Core/Models/Shelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB3E7FFBB6D54CBDAE33D628 /* Bookcase/Core/Models/Shelf.swift */; };
+		0A34E8CB84B44C52A3EE5167 /* Bookcase/App/RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED8F0AC293149B3B8FE0164 /* Bookcase/App/RootTabView.swift */; };
+		2B9E69DCFF4E4A509A5E8B0F /* Bookcase/Features/Bookcase/AddBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAB1EC633F848B98F26BDC8 /* Bookcase/Features/Bookcase/AddBookView.swift */; };
+		3134A4B095DE444E8BA61195 /* Bookcase/Features/Reading/ReadingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 567CA78691454782AB36F37F /* Bookcase/Features/Reading/ReadingView.swift */; };
+		342BD14D83614C53ABED21EB /* Bookcase/App/BookcaseApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A115A6BAACE643F08B47345D /* Bookcase/App/BookcaseApp.swift */; };
+		53BE9A2E176F41F395A8C0D9 /* Bookcase/Resources/Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = D7491306974649DC8F11C3A4 /* Bookcase/Resources/Assets.xcassets */; };
+		5BFE79A41A4A4D7788C970FC /* Bookcase/Features/Statistics/StatisticsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 44833EDAE5554C078E4C7FB6 /* Bookcase/Features/Statistics/StatisticsView.swift */; };
+		6DAE0B1C71524B6C87F5F698 /* Bookcase/Features/Bookcase/LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11265D0889C34F80AA0C7A83 /* Bookcase/Features/Bookcase/LibraryView.swift */; };
+		A76DEBA8DE124217BF0C0E80 /* Bookcase/Features/BookDetails/BookDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0AFA60FD3F2412CAD7F583A /* Bookcase/Features/BookDetails/BookDetailView.swift */; };
+		D0ED38095E6549818EE933AD /* Bookcase/DesignSystem/Components/PlaceholderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C3C226C1AA74DD9A7C3FC55 /* Bookcase/DesignSystem/Components/PlaceholderView.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		11265D0889C34F80AA0C7A83 /* Bookcase/Features/Bookcase/LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Features/Bookcase/LibraryView.swift; sourceTree = SOURCE_ROOT; };
+		2523C5428CE840F4A3DA9F84 /* Bookcase/Core/Models/Book.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Core/Models/Book.swift; sourceTree = SOURCE_ROOT; };
+		44833EDAE5554C078E4C7FB6 /* Bookcase/Features/Statistics/StatisticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Features/Statistics/StatisticsView.swift; sourceTree = SOURCE_ROOT; };
+		567CA78691454782AB36F37F /* Bookcase/Features/Reading/ReadingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Features/Reading/ReadingView.swift; sourceTree = SOURCE_ROOT; };
+		9C3C226C1AA74DD9A7C3FC55 /* Bookcase/DesignSystem/Components/PlaceholderView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/DesignSystem/Components/PlaceholderView.swift; sourceTree = SOURCE_ROOT; };
+		A0AFA60FD3F2412CAD7F583A /* Bookcase/Features/BookDetails/BookDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Features/BookDetails/BookDetailView.swift; sourceTree = SOURCE_ROOT; };
+		A115A6BAACE643F08B47345D /* Bookcase/App/BookcaseApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/App/BookcaseApp.swift; sourceTree = SOURCE_ROOT; };
+		AED8F0AC293149B3B8FE0164 /* Bookcase/App/RootTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/App/RootTabView.swift; sourceTree = SOURCE_ROOT; };
+		CBAB1EC633F848B98F26BDC8 /* Bookcase/Features/Bookcase/AddBookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Features/Bookcase/AddBookView.swift; sourceTree = SOURCE_ROOT; };
+		D7491306974649DC8F11C3A4 /* Bookcase/Resources/Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Bookcase/Resources/Assets.xcassets; sourceTree = SOURCE_ROOT; };
+		DB120C00BA7A40E0BCAA14ED /* Bookcase.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bookcase.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		DB3E7FFBB6D54CBDAE33D628 /* Bookcase/Core/Models/Shelf.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Core/Models/Shelf.swift; sourceTree = SOURCE_ROOT; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A30769CB6DE94AEEB51AC80F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0D38392FEF0F462094226690 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				DB120C00BA7A40E0BCAA14ED /* Bookcase.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		F77514D02DCF46179471FEF5 = {
+			isa = PBXGroup;
+			children = (
+				A115A6BAACE643F08B47345D /* Bookcase/App/BookcaseApp.swift */,
+				AED8F0AC293149B3B8FE0164 /* Bookcase/App/RootTabView.swift */,
+				2523C5428CE840F4A3DA9F84 /* Bookcase/Core/Models/Book.swift */,
+				DB3E7FFBB6D54CBDAE33D628 /* Bookcase/Core/Models/Shelf.swift */,
+				9C3C226C1AA74DD9A7C3FC55 /* Bookcase/DesignSystem/Components/PlaceholderView.swift */,
+				A0AFA60FD3F2412CAD7F583A /* Bookcase/Features/BookDetails/BookDetailView.swift */,
+				CBAB1EC633F848B98F26BDC8 /* Bookcase/Features/Bookcase/AddBookView.swift */,
+				11265D0889C34F80AA0C7A83 /* Bookcase/Features/Bookcase/LibraryView.swift */,
+				567CA78691454782AB36F37F /* Bookcase/Features/Reading/ReadingView.swift */,
+				44833EDAE5554C078E4C7FB6 /* Bookcase/Features/Statistics/StatisticsView.swift */,
+				D7491306974649DC8F11C3A4 /* Bookcase/Resources/Assets.xcassets */,
+				0D38392FEF0F462094226690 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		514D2F79AAF541D5AE9F9164 /* Bookcase */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA0B1F82E08842A2BE5CC82C /* Build configuration list for PBXNativeTarget "Bookcase" */;
+			buildPhases = (
+				22AFF075980C43268B6CD49F /* Sources */,
+				A30769CB6DE94AEEB51AC80F /* Frameworks */,
+				4EB046E1957A4DE1AD2F9E86 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Bookcase;
+			productName = Bookcase;
+			productReference = DB120C00BA7A40E0BCAA14ED /* Bookcase.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		28D091F42EA84171A5135641 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 564D8834F8E3443A8072B209 /* Build configuration list for PBXProject "Bookcase" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = F77514D02DCF46179471FEF5;
+			productRefGroup = 0D38392FEF0F462094226690 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				514D2F79AAF541D5AE9F9164 /* Bookcase */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		4EB046E1957A4DE1AD2F9E86 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				53BE9A2E176F41F395A8C0D9 /* Bookcase/Resources/Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		22AFF075980C43268B6CD49F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				342BD14D83614C53ABED21EB /* Bookcase/App/BookcaseApp.swift in Sources */,
+				0A34E8CB84B44C52A3EE5167 /* Bookcase/App/RootTabView.swift in Sources */,
+				0352B0E4828E481CB8B5F4D2 /* Bookcase/Core/Models/Book.swift in Sources */,
+				093B8D6C61254926ADEA32EE /* Bookcase/Core/Models/Shelf.swift in Sources */,
+				D0ED38095E6549818EE933AD /* Bookcase/DesignSystem/Components/PlaceholderView.swift in Sources */,
+				A76DEBA8DE124217BF0C0E80 /* Bookcase/Features/BookDetails/BookDetailView.swift in Sources */,
+				2B9E69DCFF4E4A509A5E8B0F /* Bookcase/Features/Bookcase/AddBookView.swift in Sources */,
+				6DAE0B1C71524B6C87F5F698 /* Bookcase/Features/Bookcase/LibraryView.swift in Sources */,
+				3134A4B095DE444E8BA61195 /* Bookcase/Features/Reading/ReadingView.swift in Sources */,
+				5BFE79A41A4A4D7788C970FC /* Bookcase/Features/Statistics/StatisticsView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		506EABAC76134CFAAEAE7D94 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YW32MDXRKZ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.thomas.bookcase;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5624FF3B72E44D369152B776 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = YW32MDXRKZ;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.thomas.bookcase;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		56FE4266C4584AF581AC6C11 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		7454738CAAE14443B328EBB8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		564D8834F8E3443A8072B209 /* Build configuration list for PBXProject "Bookcase" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				56FE4266C4584AF581AC6C11 /* Debug */,
+				7454738CAAE14443B328EBB8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		AA0B1F82E08842A2BE5CC82C /* Build configuration list for PBXNativeTarget "Bookcase" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				506EABAC76134CFAAEAE7D94 /* Debug */,
+				5624FF3B72E44D369152B776 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 28D091F42EA84171A5135641 /* Project object */;
+}
