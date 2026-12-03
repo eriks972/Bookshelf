@@ -13,11 +13,11 @@ struct AddBookView: View {
     @State private var shelfID: UUID?
     @State private var errorMessage: String?
 
-    init(book: Book? = nil) {
+    init(book: Book? = nil, discovery: DiscoveryBook? = nil) {
         self.book = book
-        _title = State(initialValue: book?.title ?? "")
-        _author = State(initialValue: book?.author ?? "")
-        _isbn = State(initialValue: book?.isbn ?? "")
+        _title = State(initialValue: book?.title ?? discovery?.title ?? "")
+        _author = State(initialValue: book?.author ?? discovery?.author ?? "")
+        _isbn = State(initialValue: book?.isbn ?? discovery?.isbn ?? "")
         _status = State(initialValue: book?.status ?? .unread)
         _shelfID = State(initialValue: book?.shelf?.id)
     }
