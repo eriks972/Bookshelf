@@ -7,6 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0327274C30C1F6E800E5BB94 /* BackendConfiguration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0327274930C1F6E800E5BB94 /* BackendConfiguration.swift */; };
+		0327274D30C1F6E800E5BB94 /* SupabaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0327274A30C1F6E800E5BB94 /* SupabaseManager.swift */; };
+		0327275230C1FF8600E5BB94 /* BackendConnectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0327275130C1FF8600E5BB94 /* BackendConnectionView.swift */; };
+		0327275530C2013100E5BB94 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 0327275430C2013100E5BB94 /* Supabase */; };
 		0352B0E4828E481CB8B5F4D2 /* Bookcase/Core/Models/Book.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2523C5428CE840F4A3DA9F84 /* Bookcase/Core/Models/Book.swift */; };
 		093B8D6C61254926ADEA32EE /* Bookcase/Core/Models/Shelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB3E7FFBB6D54CBDAE33D628 /* Bookcase/Core/Models/Shelf.swift */; };
 		0A34E8CB84B44C52A3EE5167 /* Bookcase/App/RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED8F0AC293149B3B8FE0164 /* Bookcase/App/RootTabView.swift */; };
@@ -21,6 +25,9 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		0327274930C1F6E800E5BB94 /* BackendConfiguration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendConfiguration.swift; sourceTree = "<group>"; };
+		0327274A30C1F6E800E5BB94 /* SupabaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseManager.swift; sourceTree = "<group>"; };
+		0327275130C1FF8600E5BB94 /* BackendConnectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackendConnectionView.swift; sourceTree = "<group>"; };
 		11265D0889C34F80AA0C7A83 /* Bookcase/Features/Bookcase/LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Features/Bookcase/LibraryView.swift; sourceTree = SOURCE_ROOT; };
 		2523C5428CE840F4A3DA9F84 /* Bookcase/Core/Models/Book.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Core/Models/Book.swift; sourceTree = SOURCE_ROOT; };
 		44833EDAE5554C078E4C7FB6 /* Bookcase/Features/Statistics/StatisticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Features/Statistics/StatisticsView.swift; sourceTree = SOURCE_ROOT; };
@@ -40,12 +47,47 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0327275530C2013100E5BB94 /* Supabase in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		0327274B30C1F6E800E5BB94 /* Backend */ = {
+			isa = PBXGroup;
+			children = (
+				0327275130C1FF8600E5BB94 /* BackendConnectionView.swift */,
+				0327274930C1F6E800E5BB94 /* BackendConfiguration.swift */,
+				0327274A30C1F6E800E5BB94 /* SupabaseManager.swift */,
+			);
+			name = Backend;
+			path = Bookcase/Core/Backend;
+			sourceTree = "<group>";
+		};
+		0327274F30C1F7CB00E5BB94 /* Authentication */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Authentication;
+			path = Bookcase/Core/Authentication;
+			sourceTree = "<group>";
+		};
+		0327275030C1F7E800E5BB94 /* Sync */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Sync;
+			path = Bookcase/Core/Sync;
+			sourceTree = SOURCE_ROOT;
+		};
+		0327275330C2013100E5BB94 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			name = Frameworks;
+			sourceTree = "<group>";
+		};
 		0D38392FEF0F462094226690 /* Products */ = {
 			isa = PBXGroup;
 			children = (
@@ -62,12 +104,16 @@
 				2523C5428CE840F4A3DA9F84 /* Bookcase/Core/Models/Book.swift */,
 				DB3E7FFBB6D54CBDAE33D628 /* Bookcase/Core/Models/Shelf.swift */,
 				9C3C226C1AA74DD9A7C3FC55 /* Bookcase/DesignSystem/Components/PlaceholderView.swift */,
+				0327275030C1F7E800E5BB94 /* Sync */,
+				0327274F30C1F7CB00E5BB94 /* Authentication */,
+				0327274B30C1F6E800E5BB94 /* Backend */,
 				A0AFA60FD3F2412CAD7F583A /* Bookcase/Features/BookDetails/BookDetailView.swift */,
 				CBAB1EC633F848B98F26BDC8 /* Bookcase/Features/Bookcase/AddBookView.swift */,
 				11265D0889C34F80AA0C7A83 /* Bookcase/Features/Bookcase/LibraryView.swift */,
 				567CA78691454782AB36F37F /* Bookcase/Features/Reading/ReadingView.swift */,
 				44833EDAE5554C078E4C7FB6 /* Bookcase/Features/Statistics/StatisticsView.swift */,
 				D7491306974649DC8F11C3A4 /* Bookcase/Resources/Assets.xcassets */,
+				0327275330C2013100E5BB94 /* Frameworks */,
 				0D38392FEF0F462094226690 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -88,6 +134,9 @@
 			dependencies = (
 			);
 			name = Bookcase;
+			packageProductDependencies = (
+				0327275430C2013100E5BB94 /* Supabase */,
+			);
 			productName = Bookcase;
 			productReference = DB120C00BA7A40E0BCAA14ED /* Bookcase.app */;
 			productType = "com.apple.product-type.application";
@@ -98,7 +147,8 @@
 		28D091F42EA84171A5135641 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
-				LastUpgradeCheck = 1600;
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2720;
 			};
 			buildConfigurationList = 564D8834F8E3443A8072B209 /* Build configuration list for PBXProject "Bookcase" */;
 			compatibilityVersion = "Xcode 14.0";
@@ -137,6 +187,9 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				0327274C30C1F6E800E5BB94 /* BackendConfiguration.swift in Sources */,
+				0327275230C1FF8600E5BB94 /* BackendConnectionView.swift in Sources */,
+				0327274D30C1F6E800E5BB94 /* SupabaseManager.swift in Sources */,
 				342BD14D83614C53ABED21EB /* Bookcase/App/BookcaseApp.swift in Sources */,
 				0A34E8CB84B44C52A3EE5167 /* Bookcase/App/RootTabView.swift in Sources */,
 				0352B0E4828E481CB8B5F4D2 /* Bookcase/Core/Models/Book.swift in Sources */,
@@ -158,9 +211,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 7;
-				DEVELOPMENT_TEAM = YW32MDXRKZ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Bookcase uses your camera to scan book ISBN barcodes.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -181,9 +234,9 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 7;
-				DEVELOPMENT_TEAM = YW32MDXRKZ;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Bookcase uses your camera to scan book ISBN barcodes.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
@@ -203,9 +256,40 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = YW32MDXRKZ;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 			};
@@ -215,9 +299,39 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = YW32MDXRKZ;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				SDKROOT = iphoneos;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
 			};
@@ -254,8 +368,18 @@
 				kind = upToNextMajorVersion;
 				minimumVersion = 2.5.1;
 			};
+			traits = (
+			);
 		};
 /* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		0327275430C2013100E5BB94 /* Supabase */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 0327273230C1F19D00E5BB94 /* XCRemoteSwiftPackageReference "supabase-swift" */;
+			productName = Supabase;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 28D091F42EA84171A5135641 /* Project object */;
 }
