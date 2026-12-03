@@ -5,6 +5,8 @@ struct RootTabView: View {
         TabView {
             NavigationStack { LibraryView() }
                 .tabItem { Label("Bookcase", systemImage: "books.vertical") }
+            NavigationStack{PlaceholderView(title: "Recommend", symbol: "person.crop.circle", detail: "Recommendation Based on the books you read will appear here.")}
+                .tabItem{Label("Recommend",systemImage:"books.vertical")}
             NavigationStack { ReadingView() }
                 .tabItem { Label("Reading", systemImage: "book") }
             NavigationStack {
