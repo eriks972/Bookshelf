@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import UIKit
+import ImageIO
 import UniformTypeIdentifiers
 
 struct LibraryView: View {
@@ -20,6 +21,13 @@ struct LibraryView: View {
     @AppStorage("library.backgrounds") private var backgroundJSON = "{}"
     @AppStorage("library.frameStyle") private var frameStyle: ShelfFrame = .none
     @AppStorage("library.warmLighting") private var warmLighting = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AppStorage("library.exportName") private var exportName = "My Bookcase"
+    @State private var showingGallery = false
+    @State private var showingExport = false
+    @State private var exportShelf = "all"
+    @State private var includeExportName = true
+    @State private var shareFile: ShelfShareFile?
     @State private var showingAppearance = false
     @State private var visualWidth: CGFloat = 320
     @State private var showingAdd = false
@@ -85,6 +93,9 @@ struct LibraryView: View {
             }
             ToolbarItem(placement: .primaryAction) {
                 Menu {
+                    Button { showingGallery = true } label: { Label("Full-screen bookcase", systemImage: "arrow.up.left.and.arrow.down.right") }
+                    Button { showingExport = true } label: { Label("Export bookcase", systemImage: "square.and.arrow.up") }
+                    Divider()
                     Picker("Appearance", selection: $theme) { ForEach(LibraryTheme.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                     Picker("Sort", selection: $sort) { ForEach(Sort.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                     Picker("Status", selection: $status) {
@@ -100,6 +111,9 @@ struct LibraryView: View {
             }
             ToolbarItem(placement: .primaryAction) { Button { showingAdd = true } label: { Label("Add book", systemImage: "plus") } }
         }
+        .fullScreenCover(isPresented: $showingGallery) { gallery }
+        .sheet(isPresented: $showingExport, onDismiss: { if let pendingShare { shareFile = pendingShare; self.pendingShare = nil } }) { NavigationStack { exportSettings } }
+        .sheet(item: $shareFile) { item in ShelfActivityView(url: item.url) }
         .sheet(isPresented: $showingAppearance) { NavigationStack { appearance } }
         .sheet(isPresented: $showingAdd) { NavigationStack { AddBookView() } }
         .sheet(isPresented: $showingShelves, onDismiss: { if !shelves.contains(where: { $0.id == shelfID }) { shelfID = nil }; prunePersonalization() }) { NavigationStack { ShelfManagerView() } }
@@ -123,7 +137,14 @@ struct LibraryView: View {
     private var visualContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Text("\(visibleBooks.count) of \(books.count) books").font(.caption).foregroundStyle(.secondary)
+                HStack {
+                    Text("\(visibleBooks.count) of \(books.count) books").font(.caption).foregroundStyle(.secondary)
+                    Spacer(minLength: 4)
+                    Button { showingGallery = true } label: { Label("View", systemImage: "arrow.up.left.and.arrow.down.right") }.font(.caption)
+                        .accessibilityLabel("Full-screen bookcase")
+                    Button { showingExport = true } label: { Label("Share", systemImage: "square.and.arrow.up") }.font(.caption)
+                        .accessibilityLabel("Export bookcase as PNG")
+                }
                 if layout == .covers {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 105 * CGFloat(bookSize)), spacing: 14)], spacing: 20) {
                         ForEach(visibleBooks) { book in tile(book, using: theme) }
@@ -136,14 +157,19 @@ struct LibraryView: View {
                     } else if sort == .custom {
                         Text("Clear search and filters to arrange books.").font(.caption).foregroundStyle(.secondary)
                     }
+                    let grouped = Dictionary(grouping: visibleBooks, by: { $0.shelf?.id })
+                    let occupied = Set(books.compactMap { $0.shelf?.id })
                     ForEach(orderedShelves) { shelf in
-                        let matches = visibleBooks.filter { $0.shelf?.id == shelf.id }
-                        if !matches.isEmpty || (unfiltered && !decorationsFor(shelf.id).isEmpty) || ((showEmpty || canArrange) && unfiltered && !books.contains(where: { $0.shelf?.id == shelf.id })) { shelfRow(shelf.name, shelfID: shelf.id, books: matches) }
+                        let matches = grouped[shelf.id] ?? []
+                        if !matches.isEmpty || (unfiltered && !decorationsFor(shelf.id).isEmpty) || ((showEmpty || canArrange) && unfiltered && !occupied.contains(shelf.id)) { shelfRow(shelf.name, shelfID: shelf.id, books: matches) }
                     }
-                    let unassigned = visibleBooks.filter { $0.shelf == nil }
+                    let unassigned = grouped[nil] ?? []
                     if !unassigned.isEmpty || canArrange || (unfiltered && !decorationsFor(nil).isEmpty) { shelfRow("Unassigned", shelfID: nil, books: unassigned) }
                 }
             }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: customOrder)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: decorationJSON)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.22), value: books.map { $0.shelf?.id })
             .frame(maxWidth: .infinity, alignment: .leading)
             .background { GeometryReader { proxy in Color.clear.preference(key: LibraryWidthKey.self, value: proxy.size.width) } }
             .onPreferenceChange(LibraryWidthKey.self) { width in if width > 0 { visualWidth = width } }
@@ -326,14 +352,18 @@ struct LibraryView: View {
     private func shelfBackdrop(_ activeTheme: LibraryTheme, shelfID: UUID?) -> some View {
         let color = backgroundBinding(shelfID).wrappedValue.color ?? activeTheme.back
         return RoundedRectangle(cornerRadius: 8).fill(color)
-            .overlay { if warmLighting { RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [.orange.opacity(0.20), .clear], startPoint: .top, endPoint: .bottom)).allowsHitTesting(false) } }
-            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(activeTheme.ledge, lineWidth: frameStyle == .framed ? 5 : 0).allowsHitTesting(false) }
+            .overlay { if activeTheme != .modern { ShelfGrain().clipShape(RoundedRectangle(cornerRadius: 8)).opacity(0.35) } }
+            .overlay { RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [.black.opacity(0.13), .clear, .black.opacity(0.08)], startPoint: .top, endPoint: .bottom)) }
+            .overlay { if warmLighting { RoundedRectangle(cornerRadius: 8).fill(LinearGradient(colors: [Color(red: 1, green: 0.76, blue: 0.40).opacity(0.38), .clear], startPoint: .top, endPoint: .bottom)) } }
+            .overlay(alignment: .top) { if warmLighting { Capsule().fill(Color(red: 1, green: 0.88, blue: 0.60)).frame(height: 2).padding(.horizontal, 12).padding(.top, 3) } }
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(activeTheme.ledge, lineWidth: frameStyle == .framed ? 5 : 0) }
+            .allowsHitTesting(false).accessibilityHidden(true)
     }
     private func shelfRow(_ name: String, shelfID: UUID?, books: [Book]) -> some View {
         let activeTheme = shelfTheme(shelfID)
         let items = books
         return VStack(alignment: .leading, spacing: 8) {
-            Text(name).font(.headline).frame(maxWidth: .infinity, alignment: .leading)
+            Text(name).font(.headline).accessibilityAddTraits(.isHeader).frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, 6).contentShape(Rectangle())
                 .onDrop(of: [UTType.plainText], isTargeted: nil) { providers in receiveDrop(providers, to: shelfID, before: nil) }
             if canArrange {
@@ -388,7 +418,13 @@ struct LibraryView: View {
         }
     }
     private func ledge(_ activeTheme: LibraryTheme) -> some View {
-        RoundedRectangle(cornerRadius: 3).fill(LinearGradient(colors: [activeTheme.ledge, activeTheme.ledge.opacity(0.7)], startPoint: .top, endPoint: .bottom)).frame(height: 12).shadow(radius: 3, y: 3)
+        VStack(spacing: 0) {
+            TrapezoidLedge().fill(activeTheme.ledge.opacity(0.75)).frame(height: 5)
+            RoundedRectangle(cornerRadius: 2)
+                .fill(LinearGradient(colors: [activeTheme.ledge, activeTheme.ledge, .black.opacity(0.75)], startPoint: .top, endPoint: .bottom))
+                .overlay { if activeTheme != .modern { ShelfGrain().opacity(0.65) } }
+                .clipShape(RoundedRectangle(cornerRadius: 2)).frame(height: 10)
+        }.shadow(color: .black.opacity(0.25), radius: 3, y: 4).accessibilityHidden(true)
     }
     @ViewBuilder private func arrangedTile(_ book: Book, using activeTheme: LibraryTheme, shelfID: UUID?) -> some View {
         if canArrange {
@@ -412,30 +448,165 @@ struct LibraryView: View {
     }
     private func tile(_ book: Book, using activeTheme: LibraryTheme) -> some View {
         NavigationLink { BookDetailView(book: book) } label: {
-            VStack(spacing: 5) {
-                if layout == .spines {
-                    Text(book.title).font(.caption.bold()).lineLimit(5).multilineTextAlignment(.center)
-                        .foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 145 * CGFloat(bookSize))
-                        .padding(.horizontal, 3).background(activeTheme.spine, in: RoundedRectangle(cornerRadius: 4))
-                } else {
-                    StoredCoverView(book: book, trimMargins: true)
-                        .frame(width: 100 * CGFloat(bookSize), height: 145 * CGFloat(bookSize), alignment: .bottom)
-                        .clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 3))
-                        .shadow(color: .black.opacity(0.14), radius: 2, y: 2)
-                    if showTitles {
-                        Text(book.title)
-                            .font(.system(size: 11, weight: .medium))
-                            .lineLimit(2)
-                            .multilineTextAlignment(.center)
-                            .foregroundStyle(.primary)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 32, alignment: .top)
+            bookArtwork(book, using: activeTheme, spines: layout == .spines)
+        }.buttonStyle(.plain)
+            .accessibilityLabel([book.title, book.author, book.status.title].filter { !$0.isEmpty }.joined(separator: ", "))
+            .accessibilityHint("Opens book details")
+    }
+    private func bookArtwork(_ book: Book, using activeTheme: LibraryTheme, spines: Bool) -> some View {
+        VStack(spacing: 5) {
+            if spines {
+                Text(book.title).font(.caption.bold()).lineLimit(5).multilineTextAlignment(.center)
+                    .foregroundStyle(.white).frame(maxWidth: .infinity).frame(height: 145 * CGFloat(bookSize))
+                    .padding(.horizontal, 5)
+                    .background { RoundedRectangle(cornerRadius: 4).fill(activeTheme.spine) }
+                    .overlay { RoundedRectangle(cornerRadius: 4).fill(LinearGradient(colors: [.black.opacity(0.35), .clear, .white.opacity(0.12), .black.opacity(0.23)], startPoint: .leading, endPoint: .trailing)) }
+                    .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(.white.opacity(0.18), lineWidth: 1) }
+                    .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.25)).frame(height: 1).padding(.horizontal, 5).padding(.bottom, 6) }
+                    .shadow(color: .black.opacity(0.22), radius: 2, x: 2, y: 2)
+            } else {
+                StoredCoverView(book: book, trimMargins: true)
+                    .frame(width: 100 * CGFloat(bookSize), height: 145 * CGFloat(bookSize), alignment: .bottom)
+                    .clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: 3))
+                    .shadow(color: .black.opacity(0.22), radius: 2, x: 2, y: 2)
+                if showTitles {
+                    Text(book.title).font(.system(size: 11, weight: .medium)).lineLimit(2)
+                        .multilineTextAlignment(.center).foregroundStyle(.primary)
+                        .frame(maxWidth: .infinity).frame(height: 32, alignment: .top)
+                }
+            }
+        }.frame(maxWidth: .infinity)
+    }
+
+    // Read-only snapshot: deliberately separate from the interactive drop targets.
+    private var presentationBooks: [Book] {
+        switch sort {
+        case .recent: return books
+        case .custom: return customBooks
+        case .title: return books.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        case .author: return books.sorted { $0.author.localizedStandardCompare($1.author) == .orderedAscending }
+        }
+    }
+    private func presentationGroups(selection: String) -> [ShelfPresentationGroup] {
+        let grouped = Dictionary(grouping: presentationBooks, by: { $0.shelf?.id })
+        var result = orderedShelves.compactMap { shelf -> ShelfPresentationGroup? in
+            let items = grouped[shelf.id] ?? []
+            let stickers = decorationsFor(shelf.id)
+            guard selection == shelf.id.uuidString || (selection == "all" && (showEmpty || !items.isEmpty || !stickers.isEmpty)) else { return nil }
+            return ShelfPresentationGroup(id: shelf.id.uuidString, name: shelf.name, shelfID: shelf.id, books: items, stickers: stickers)
+        }
+        let items = grouped[nil] ?? []
+        let stickers = decorationsFor(nil)
+        if selection == "unassigned" || (selection == "all" && (!items.isEmpty || !stickers.isEmpty)) {
+            result.append(ShelfPresentationGroup(id: "unassigned", name: "Unassigned", shelfID: nil, books: items, stickers: stickers))
+        }
+        return result
+    }
+    private func presentationShelf(_ group: ShelfPresentationGroup, width: CGFloat) -> some View {
+        let active = shelfTheme(group.shelfID)
+        let spines = layout == .spines
+        let itemWidth = (spines ? 60.0 : 105.0) * CGFloat(bookSize)
+        let count = max(1, Int((width - 24 + 10) / (itemWidth + 10)))
+        let stickerColumns = max(1, Int((width - 20 + 6) / 74))
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(group.name).font(.headline).accessibilityAddTraits(.isHeader)
+            VStack(spacing: 6) {
+                if !group.stickers.isEmpty {
+                    // Eager rows ensure offscreen stickers are included by ImageRenderer.
+                    ForEach(Array(stride(from: 0, to: group.stickers.count, by: stickerColumns)), id: \.self) { start in
+                        HStack(spacing: 6) {
+                            ForEach(Array(group.stickers[start..<min(start + stickerColumns, group.stickers.count)])) { sticker in stickerArt(sticker) }
+                            Spacer(minLength: 0)
+                        }.padding(.horizontal, 10).padding(.vertical, 2)
                     }
                 }
-            }.frame(maxWidth: .infinity)
-        }.buttonStyle(.plain).accessibilityLabel(book.title + ", " + book.author)
+                if group.books.isEmpty {
+                    Text("Empty shelf").font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, minHeight: 66)
+                } else {
+                    ForEach(Array(stride(from: 0, to: group.books.count, by: count)), id: \.self) { start in
+                        HStack(alignment: .bottom, spacing: 10) {
+                            ForEach(Array(group.books[start..<min(start + count, group.books.count)])) { book in
+                                bookArtwork(book, using: active, spines: spines).frame(width: itemWidth)
+                                    .accessibilityElement(children: .ignore).accessibilityLabel(book.title + ", " + book.author)
+                            }
+                            Spacer(minLength: 0)
+                        }.padding(.horizontal, 12).padding(.vertical, 10)
+                        if start + count < group.books.count { ledge(active) }
+                    }
+                }
+            }.padding(.vertical, 5).frame(maxWidth: .infinity).background { shelfBackdrop(active, shelfID: group.shelfID) }
+            ledge(active)
+        }.frame(width: width, alignment: .leading)
     }
+    private var cleanExportName: String {
+        let name = exportName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "My Bookcase" : String(name.prefix(100))
+    }
+    private var gallery: some View {
+        NavigationStack {
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        ForEach(presentationGroups(selection: "all")) { group in
+                            presentationShelf(group, width: max(160, geometry.size.width - 32))
+                        }
+                        if presentationGroups(selection: "all").isEmpty { ContentUnavailableView("Empty bookcase", systemImage: "books.vertical") }
+                    }.padding(16)
+                }
+            }.navigationTitle(cleanExportName).navigationBarTitleDisplayMode(.inline)
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showingGallery = false } } }
+        }
+    }
+    private var exportSettings: some View {
+        Form {
+            Section("Image content") {
+                Picker("Export", selection: $exportShelf) {
+                    Text("Entire bookcase").tag("all")
+                    ForEach(orderedShelves) { shelf in Text(shelf.name).tag(shelf.id.uuidString) }
+                    Text("Unassigned").tag("unassigned")
+                }
+                Toggle("Include bookcase name", isOn: $includeExportName)
+                if includeExportName { TextField("Bookcase name", text: $exportName) }
+                Text("Exports all books in the selected shelves, ignoring search and filters. Books wrap to fit the image.").font(.caption).foregroundStyle(.secondary)
+            }
+            Button { exportPNG() } label: { Label("Create PNG and share", systemImage: "square.and.arrow.up") }
+                .disabled(presentationGroups(selection: exportShelf).isEmpty)
+        }.navigationTitle("Export bookcase")
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { showingExport = false } } }
+            .alert("Export error", isPresented: Binding(get: { exportError != nil }, set: { if !$0 { exportError = nil } })) { Button("OK", role: .cancel) {} } message: { Text(exportError ?? "") }
+    }
+    @State private var exportError: String?
+    @MainActor private func exportPNG() {
+        let groups = presentationGroups(selection: exportShelf)
+        guard !groups.isEmpty else { return }
+        let width: CGFloat = 600
+        // Conservative preflight before creating a bitmap. Large collections can export shelf-by-shelf.
+        let itemWidth = (layout == .spines ? 60.0 : 105.0) * CGFloat(bookSize)
+        let columns = max(1, Int((width - 24 + 10) / (itemWidth + 10)))
+        let estimated = groups.reduce(150.0) { sum, group in
+            let rows = max(1, (group.books.count + columns - 1) / columns)
+            let stickerRows = (group.stickers.count + 6) / 7
+            return sum + 90 + Double(rows) * (145 * bookSize + 90) + Double(stickerRows) * 85
+        }
+        guard estimated <= 10000 else { exportError = "This bookcase is too tall for a single image. Export individual shelves instead."; return }
+        let content = VStack(alignment: .leading, spacing: 22) {
+            if includeExportName { Text(cleanExportName).font(.largeTitle.bold()).fixedSize(horizontal: false, vertical: true) }
+            ForEach(groups) { group in presentationShelf(group, width: width) }
+        }.padding(24).frame(width: width + 48, alignment: .leading)
+            .background(Color(uiColor: .systemBackground)).environment(\.colorScheme, .light)
+        let renderer = ImageRenderer(content: content)
+        renderer.scale = estimated > 5000 ? 1 : 2
+        renderer.isOpaque = true
+        guard let image = renderer.uiImage, let data = image.pngData() else { exportError = "Could not render the bookcase image."; return }
+        do {
+            let url = FileManager.default.temporaryDirectory.appendingPathComponent("Bookcase-" + UUID().uuidString + ".png")
+            try data.write(to: url, options: .atomic)
+            pendingShare = ShelfShareFile(url: url)
+            showingExport = false
+        } catch { exportError = error.localizedDescription }
+    }
+    @State private var pendingShare: ShelfShareFile?
     private func delete(_ offsets: IndexSet) {
         let snapshot = visibleBooks
         let ids = offsets.map { snapshot[$0].id }
@@ -647,8 +818,8 @@ struct StoredCoverView: View {
     var trimMargins = false
     var body: some View {
         let _ = revision
-        if let image = UIImage(contentsOfFile: CoverStore.file(book.id).path) {
-            Image(uiImage: trimMargins ? CoverMargins.trim(image, key: "\(book.id.uuidString)-\(revision)") : image)
+        if let image = trimMargins ? CoverPreviewCache.image(id: book.id, revision: revision) : UIImage(contentsOfFile: CoverStore.file(book.id).path) {
+            Image(uiImage: image)
                 .resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .accessibilityHidden(true)
         } else {
@@ -711,5 +882,67 @@ private enum CoverMargins {
         let result = UIImage(cgImage: cropped, scale: image.scale, orientation: .up)
         cache.setObject(result, forKey: key as NSString, cost: cropped.bytesPerRow * cropped.height)
         return result
+    }
+}
+
+
+private struct ShelfPresentationGroup: Identifiable {
+    let id: String
+    let name: String
+    let shelfID: UUID?
+    let books: [Book]
+    let stickers: [ShelfDecoration]
+}
+private struct ShelfShareFile: Identifiable {
+    let url: URL
+    var id: URL { url }
+}
+private struct ShelfActivityView: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        let controller = UIActivityViewController(activityItems: [url], applicationActivities: nil)
+        controller.completionWithItemsHandler = { _, _, _, _ in try? FileManager.default.removeItem(at: url) }
+        return controller
+    }
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
+}
+private struct TrapezoidLedge: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { p in
+            p.move(to: CGPoint(x: 5, y: 0)); p.addLine(to: CGPoint(x: rect.width - 5, y: 0))
+            p.addLine(to: CGPoint(x: rect.width, y: rect.height)); p.addLine(to: CGPoint(x: 0, y: rect.height)); p.closeSubpath()
+        }
+    }
+}
+private struct ShelfGrain: View {
+    var body: some View {
+        Canvas { context, size in
+            guard size.width > 0, size.height > 0 else { return }
+            for i in 0..<min(64, max(3, Int(size.height / 3))) {
+                let y = CGFloat(i) * 3.1
+                var path = Path()
+                path.move(to: CGPoint(x: 0, y: y))
+                for j in 1...12 {
+                    let x = size.width * CGFloat(j) / 12
+                    let wave = sin(Double(j) * 0.8 + Double(i) * 1.3) * 1.7
+                    path.addLine(to: CGPoint(x: x, y: y + CGFloat(wave)))
+                }
+                context.stroke(path, with: .color(i.isMultiple(of: 3) ? .white.opacity(0.17) : .black.opacity(0.16)), lineWidth: 0.65)
+            }
+        }.allowsHitTesting(false).accessibilityHidden(true)
+    }
+}
+private enum CoverPreviewCache {
+    static let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>(); cache.countLimit = 100; cache.totalCostLimit = 48 * 1024 * 1024; return cache
+    }()
+    static func image(id: UUID, revision: Int) -> UIImage? {
+        let key = "\(id.uuidString)-\(revision)"
+        if let hit = cache.object(forKey: key as NSString) { return hit }
+        guard let source = CGImageSourceCreateWithURL(CoverStore.file(id) as CFURL, nil),
+              let thumbnail = CGImageSourceCreateThumbnailAtIndex(source, 0, ([kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 640, kCGImageSourceShouldCacheImmediately: true] as [CFString: Any]) as CFDictionary) else { return nil }
+        let image = CoverMargins.trim(UIImage(cgImage: thumbnail), key: key)
+        cache.setObject(image, forKey: key as NSString, cost: thumbnail.bytesPerRow * thumbnail.height)
+        return image
     }
 }
