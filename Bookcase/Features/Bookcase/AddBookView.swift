@@ -6,6 +6,8 @@ struct AddBookView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Shelf.name) private var shelves: [Shelf]
     private let book: Book?
+    private let discovery: DiscoveryBook?
+    @State private var saving = false
     @State private var title: String
     @State private var author: String
     @State private var isbn: String
@@ -15,6 +17,7 @@ struct AddBookView: View {
 
     init(book: Book? = nil, discovery: DiscoveryBook? = nil) {
         self.book = book
+        self.discovery = discovery
         _title = State(initialValue: book?.title ?? discovery?.title ?? "")
         _author = State(initialValue: book?.author ?? discovery?.author ?? "")
         _isbn = State(initialValue: book?.isbn ?? discovery?.isbn ?? "")
@@ -70,16 +73,22 @@ struct AddBookView: View {
                 }
             }
         }
+        .disabled(saving)
+        .interactiveDismissDisabled(saving)
         .navigationTitle(book == nil ? "Add Book" : "Edit Book")
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(saving) }
             ToolbarItem(placement: .confirmationAction) {
-                Button("Save", action: save).disabled(clean(title).isEmpty || !validISBN)
+                Button(saving ? "Saving…" : "Save") { Task { await save() } }.disabled(saving || clean(title).isEmpty || !validISBN)
             }
         }
         .alert("Could not save book", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) { Button("OK", role: .cancel) {} } message: { Text(errorMessage ?? "") }
     }
-    private func save() {
+    @MainActor private func save() async {
+        guard !saving else { return }
+        saving = true
+        defer { saving = false }
+        let oldISBN = book?.isbn
         let target = book ?? Book(title: clean(title))
         if book == nil { context.insert(target) }
         target.title = clean(title)
@@ -87,7 +96,16 @@ struct AddBookView: View {
         target.isbn = normalizedISBN.isEmpty ? nil : normalizedISBN
         target.status = status
         target.shelf = shelves.first { $0.id == shelfID }
-        do { try context.save(); dismiss() } catch {
+        do {
+            try context.save()
+            if book != nil && oldISBN != target.isbn { CoverStore.remove(target.id) }
+            // The book is saved even if the optional cover download fails.
+            if let discovery, clean(title) == discovery.title, clean(author) == discovery.author,
+               (discovery.isbn ?? "") == normalizedISBN, let url = discovery.cover {
+                try? await CoverStore.download(url, for: target.id)
+            }
+            dismiss()
+        } catch {
             context.rollback()
             errorMessage = error.localizedDescription
         }
