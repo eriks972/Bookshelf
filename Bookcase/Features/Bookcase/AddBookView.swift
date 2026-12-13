@@ -1,13 +1,19 @@
 import SwiftUI
 import SwiftData
 
-struct AddBookView: View {
+@MainActor struct AddBookView: View {
+    @Environment(\.libraryScope) private var libraryScope
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \Shelf.name) private var shelves: [Shelf]
-    private let book: Book?
+    private let bookID: UUID?
     private let discovery: DiscoveryBook?
+    @State private var originalMetadata: SyncMetadata?
     @State private var saving = false
+    @State private var newItemID = UUID()
+    @State private var newDateAdded = Date()
+    @State private var cloudAttempted = false
+    @State private var cloudSaved = false
     @State private var title: String
     @State private var author: String
     @State private var isbn: String
@@ -16,8 +22,9 @@ struct AddBookView: View {
     @State private var errorMessage: String?
 
     init(book: Book? = nil, discovery: DiscoveryBook? = nil) {
-        self.book = book
+        self.bookID = book?.id
         self.discovery = discovery
+        _originalMetadata = State(initialValue: book.map { SyncMetadata($0) })
         _title = State(initialValue: book?.title ?? discovery?.title ?? "")
         _author = State(initialValue: book?.author ?? discovery?.author ?? "")
         _isbn = State(initialValue: book?.isbn ?? discovery?.isbn ?? "")
@@ -63,6 +70,7 @@ struct AddBookView: View {
                     .textInputAutocapitalization(.characters).autocorrectionDisabled()
                 if !validISBN { Text("Enter a valid ISBN-10 or ISBN-13.").font(.footnote).foregroundStyle(.red) }
             }
+            .disabled(saving || cloudAttempted)
             Section("Organization") {
                 Picker("Reading status", selection: $status) {
                     ForEach(ReadingStatus.allCases) { Text($0.title).tag($0) }
@@ -72,14 +80,30 @@ struct AddBookView: View {
                     ForEach(shelves) { Text($0.name).tag(Optional($0.id)) }
                 }
             }
+            .disabled(saving || cloudAttempted)
+            if libraryScope.userID != nil && bookID == nil {
+                Section {
+                    Text("New books are saved to your account online. Shelf placement is local for now. An internet connection is required.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            if libraryScope.userID != nil && bookID != nil {
+                Section { Text("Account metadata changes are queued until the cloud confirms them. See Sync for pending changes or conflicts. Shelf placement remains local.").font(.footnote).foregroundStyle(.secondary) }
+            }
+            if cloudAttempted && !cloudSaved {
+                Section {
+                    Text("A cloud request was attempted. Retry Save with the same information to avoid duplicates. Closing may leave a book in your cloud collection that is not yet visible locally.")
+                        .font(.footnote)
+                }
+            }
         }
-        .disabled(saving)
-        .interactiveDismissDisabled(saving)
-        .navigationTitle(book == nil ? "Add Book" : "Edit Book")
+        .interactiveDismissDisabled(saving || cloudAttempted)
+        .navigationTitle(bookID == nil ? "Add Book" : "Edit Book")
         .toolbar {
-            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(saving) }
+            ToolbarItem(placement: .cancellationAction) { Button(cloudAttempted ? "Close" : "Cancel") { dismiss() }.disabled(saving) }
             ToolbarItem(placement: .confirmationAction) {
-                Button(saving ? "Saving…" : "Save") { Task { await save() } }.disabled(saving || clean(title).isEmpty || !validISBN)
+                Button(saving ? "Saving…" : "Save") { Task { await save() } }.disabled(saving || clean(title).isEmpty || clean(title).count > 500 || clean(author).count > 500 || !validISBN)
             }
         }
         .alert("Could not save book", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) { Button("OK", role: .cancel) {} } message: { Text(errorMessage ?? "") }
@@ -88,26 +112,69 @@ struct AddBookView: View {
         guard !saving else { return }
         saving = true
         defer { saving = false }
-        let oldISBN = book?.isbn
-        let target = book ?? Book(title: clean(title))
-        if book == nil { context.insert(target) }
-        target.title = clean(title)
-        target.author = clean(author)
-        target.isbn = normalizedISBN.isEmpty ? nil : normalizedISBN
-        target.status = status
-        target.shelf = shelves.first { $0.id == shelfID }
+        if bookID == nil, let userID = libraryScope.userID, !cloudSaved {
+            cloudAttempted = true
+            do {
+                _ = try await CloudBookWriter.add(userID: userID, itemID: newItemID,
+                    title: clean(title), author: clean(author), isbn: normalizedISBN,
+                    status: status.rawValue, dateAdded: newDateAdded)
+                cloudSaved = true
+            } catch {
+                errorMessage = "Could not confirm the cloud save. Retry Save with the same information. If the request reached the server, retrying will not add another copy. " + error.localizedDescription
+                return
+            }
+        }
+        var queued = false
         do {
+            // The foreground downloader can finish while a new cloud save is awaiting its response.
+            // Reuse a matching collection UUID rather than creating another SwiftData instance.
+            let requestedID = bookID ?? newItemID
+            let matches = try context.fetch(FetchDescriptor<Book>()).filter { $0.id == requestedID }
+            guard matches.count <= 1 else { errorMessage = "Duplicate local UUID detected. Open Sync before editing."; return }
+            if bookID != nil && matches.isEmpty {
+                errorMessage = "This book was removed while the editor was open. Close this screen."
+                return
+            }
+            let existing = matches.first
+            let target = existing ?? Book(title: clean(title))
+            let oldISBN = existing?.isbn
+            if let bookID, let existing, let user = libraryScope.userID {
+                guard originalMetadata == SyncMetadata(existing) else {
+                    errorMessage = "This book changed while the editor was open. Close and reopen it before saving."
+                    return
+                }
+                let metadata = SyncMetadata(title: clean(title), author: clean(author), isbn: normalizedISBN, status: status.rawValue)
+                assert(bookID == existing.id)
+                queued = try CollectionMutationStore.shared.enqueueEdit(existing, metadata: metadata, user: user)
+            }
+            if existing == nil {
+                target.id = requestedID
+                target.dateAdded = newDateAdded
+                context.insert(target)
+            }
+            // Do not overwrite a cloud row already downloaded during the new-book request.
+            if !queued && !(cloudSaved && bookID == nil && existing != nil) {
+                target.title = clean(title)
+                target.author = clean(author)
+                target.isbn = normalizedISBN.isEmpty ? nil : normalizedISBN
+                target.status = status
+            }
+            target.shelf = shelves.first { $0.id == shelfID }
             try context.save()
-            if book != nil && oldISBN != target.isbn { CoverStore.remove(target.id) }
+            if !queued && bookID != nil && oldISBN != target.isbn { CoverStore.remove(target.id, scope: libraryScope) }
+            if queued {
+                dismiss(); return
+            }
             // The book is saved even if the optional cover download fails.
             if let discovery, clean(title) == discovery.title, clean(author) == discovery.author,
                (discovery.isbn ?? "") == normalizedISBN, let url = discovery.cover {
-                try? await CoverStore.download(url, for: target.id)
+                try? await CoverStore.download(url, for: target.id, scope: libraryScope)
             }
             dismiss()
         } catch {
             context.rollback()
-            errorMessage = error.localizedDescription
+            if queued { errorMessage = "The metadata change is queued, but the local shelf save failed. Check Sync before retrying. " + error.localizedDescription }
+            else { errorMessage = cloudSaved ? "The book was saved to your cloud account, but the local save failed. Retry Save. " + error.localizedDescription : error.localizedDescription }
         }
     }
 }

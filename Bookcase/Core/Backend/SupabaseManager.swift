@@ -9,7 +9,8 @@ final class SupabaseManager {
     private init() {
         client = SupabaseClient(
             supabaseURL: BackendConfiguration.projectURL,
-            supabaseKey: BackendConfiguration.publishableKey
+            supabaseKey: BackendConfiguration.publishableKey,
+            options: .init(auth: .init(emitLocalSessionAsInitialSession: true))
         )
     }
 

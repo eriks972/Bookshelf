@@ -5,7 +5,7 @@ struct RootTabView: View {
         TabView {
             NavigationStack { LibraryView() }
                 .tabItem { Label("Bookcase", systemImage: "books.vertical") }
-            NavigationStack{PlaceholderView(title: "Recommend", symbol: "person.crop.circle", detail: "Recommendation Based on the books you read will appear here.")}
+            NavigationStack{RecommendView()}
                 .tabItem{Label("Recommend",systemImage:"books.vertical")}
             NavigationStack { ReadingView() }
                 .tabItem { Label("Reading", systemImage: "book") }
@@ -17,6 +17,12 @@ struct RootTabView: View {
             NavigationStack {
                 PlaceholderView(title: "Profile", symbol: "person.crop.circle", detail: "Preferences and data management will appear here.")
             }.tabItem { Label("Profile", systemImage: "person.crop.circle") }
+            NavigationStack{CollectionSyncSection()}.tabItem{Label("Sync", systemImage: "cloud")}
+            NavigationStack{
+                AccountSection()
+            }.tabItem{Label("Log Out",systemImage: "person.crop.circle")}
+        }.background {
+            CollectionImportWorker()
         }
     }
 }
