@@ -20,6 +20,18 @@ import SwiftData
     @State private var status: ReadingStatus
     @State private var shelfID: UUID?
     @State private var errorMessage: String?
+    @ObservedObject private var readingTracker=ReadingTracker.shared
+    @State private var edition:EditionMetadata?
+    @State private var lookupID=UUID()
+    @State private var editionLoading=false
+    @State private var editionMessage:String?
+    @State private var showEditionPicker=false
+    @State private var pageText=""
+    @State private var chapterText=""
+    @State private var pageTouched=false
+    @State private var chapterTouched=false
+    @State private var loadedTotals=false
+    @State private var initialTotals=ReadingTotalsOverride()
 
     init(book: Book? = nil, discovery: DiscoveryBook? = nil) {
         self.bookID = book?.id
@@ -71,6 +83,7 @@ import SwiftData
                 if !validISBN { Text("Enter a valid ISBN-10 or ISBN-13.").font(.footnote).foregroundStyle(.red) }
             }
             .disabled(saving || cloudAttempted)
+            editionFields
             Section("Organization") {
                 Picker("Reading status", selection: $status) {
                     ForEach(ReadingStatus.allCases) { Text($0.title).tag($0) }
@@ -89,7 +102,7 @@ import SwiftData
                 }
             }
             if libraryScope.userID != nil && bookID != nil {
-                Section { Text("Account metadata changes are queued until the cloud confirms them. See Sync for pending changes or conflicts. Shelf placement remains local.").font(.footnote).foregroundStyle(.secondary) }
+                Section { Text("Account metadata changes appear immediately and synchronize when online. See Sync for pending changes or conflicts. Shelf placement remains local.").font(.footnote).foregroundStyle(.secondary) }
             }
             if cloudAttempted && !cloudSaved {
                 Section {
@@ -97,6 +110,16 @@ import SwiftData
                         .font(.footnote)
                 }
             }
+        }
+        .onAppear { loadReadingTotals() }
+        .task(id:normalizedISBN) {
+            let requested=normalizedISBN
+            if EditionISBN.canonical(requested)==nil {lookupID=UUID();edition=nil;editionLoading=false;editionMessage=nil;return}
+            if edition?.isbn != EditionISBN.canonical(requested){edition=nil}
+            do{try await Task.sleep(for:.milliseconds(600));try Task.checkCancellation();guard requested==normalizedISBN else{return};await lookupEdition() }catch{}
+        }
+        .sheet(isPresented:$showEditionPicker){
+            if let discovery {NavigationStack{EditionPickerView(workKey:discovery.id){choice in isbn=choice.isbn}}}
         }
         .interactiveDismissDisabled(saving || cloudAttempted)
         .navigationTitle(bookID == nil ? "Add Book" : "Edit Book")
@@ -108,8 +131,59 @@ import SwiftData
         }
         .alert("Could not save book", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) { Button("OK", role: .cancel) {} } message: { Text(errorMessage ?? "") }
     }
+    private var editionFields:some View {
+        Section("Reading & edition metadata") {
+            TextField("Total pages (optional)",text:Binding(get:{!pageTouched && pageText.isEmpty ? edition?.page_count.map(String.init) ?? "":pageText},set:{pageTouched=true;pageText=$0})).keyboardType(.numberPad)
+            TextField("Total chapters (optional)",text:Binding(get:{!chapterTouched && chapterText.isEmpty ? edition?.chapter_count.map(String.init) ?? "":chapterText},set:{chapterTouched=true;chapterText=$0})).keyboardType(.numberPad)
+            Text("Edition defaults are filled when available. Changes here are personal overrides. Blank or 0 uses the edition default. Chapter counts may be inferred from explicitly numbered chapters; confirm against your copy.").font(.caption).foregroundStyle(.secondary)
+            if let publisher=edition?.publisher{LabeledContent("Publisher",value:publisher)}
+            if let date=edition?.publication_date{LabeledContent("Publication date",value:date)}
+            if let format=edition?.physical_format{LabeledContent("Format",value:format)}
+            if let discovery,discovery.id.split(separator:"/").last?.range(of:"^OL[0-9]+W$",options:.regularExpression) != nil {
+                Button("Choose edition from search result"){showEditionPicker=true}
+            }
+            Button(editionLoading ? "Fetching metadata…":"Fetch edition metadata"){Task{await lookupEdition(force:true)}}.disabled(editionLoading || EditionISBN.canonical(normalizedISBN)==nil)
+            if let editionMessage{Text(editionMessage).font(.caption).foregroundStyle(.secondary)}
+        }.disabled(saving || cloudAttempted)
+    }
+    private func loadReadingTotals(){
+        guard !loadedTotals else{return};loadedTotals=true;readingTracker.load(libraryScope)
+        guard let bookID else{return}
+        initialTotals=readingTracker.overrideTotals(bookID,libraryScope)
+        pageText=initialTotals.pages.map(String.init) ?? "";chapterText=initialTotals.chapters.map(String.init) ?? ""
+        if let current=readingTracker.edition(bookID,libraryScope,isbn:normalizedISBN){edition=current}
+    }
+    private func lookupEdition(force:Bool=false)async{
+        guard !saving,!cloudAttempted,let requested=EditionISBN.canonical(normalizedISBN)else{return}
+        if !force,let edition,edition.isbn==requested,edition.found{return}
+        let token=UUID();lookupID=token;editionLoading=true;editionMessage=nil
+        defer{if lookupID==token{editionLoading=false}}
+        do{
+            let result=try await EditionMetadataService.lookup(requested,scope:libraryScope)
+            guard !Task.isCancelled,lookupID==token,EditionISBN.canonical(normalizedISBN)==requested else{return}
+            edition=result
+            if clean(title).isEmpty,let foundTitle=result.title,!foundTitle.isEmpty{title=String(foundTitle.prefix(500))}
+            editionMessage=result.found ? "Edition metadata found. Review the totals before saving.":"No edition metadata found. You can still save this book."
+        }catch{if !Task.isCancelled,lookupID==token,EditionISBN.canonical(normalizedISBN)==requested{editionMessage=error.localizedDescription}}
+    }
+    private func requestedTotals()throws->ReadingTotalsOverride{
+        var values=initialTotals
+        if pageTouched{guard let p=Int(pageText.isEmpty ? "0":pageText),(0...100000).contains(p)else{throw ReadingTrackerError.invalid};values.pages=p>0 ? p:nil}
+        if chapterTouched{guard let c=Int(chapterText.isEmpty ? "0":chapterText),(0...10000).contains(c)else{throw ReadingTrackerError.invalid};values.chapters=c>0 ? c:nil}
+        return values
+    }
     @MainActor private func save() async {
         guard !saving else { return }
+        let values:ReadingTotalsOverride
+        do {
+            values=try requestedTotals()
+            if let bookID,pageTouched || chapterTouched {
+                guard readingTracker.overrideTotals(bookID,libraryScope)==initialTotals else{throw ReadingTrackerError.stale}
+                if let pending=readingTracker.pendingTotals(libraryScope).first(where:{$0.item==bookID}){
+                    guard !pending.conflicted else{throw ReadingTrackerError.conflicted};guard !pending.attempted else{throw ReadingTrackerError.attempted}
+                }
+            }
+        }catch{errorMessage=error.localizedDescription;return}
         saving = true
         defer { saving = false }
         if bookID == nil, let userID = libraryScope.userID, !cloudSaved {
@@ -153,7 +227,7 @@ import SwiftData
                 context.insert(target)
             }
             // Do not overwrite a cloud row already downloaded during the new-book request.
-            if !queued && !(cloudSaved && bookID == nil && existing != nil) {
+            if !(cloudSaved && bookID == nil && existing != nil) {
                 target.title = clean(title)
                 target.author = clean(author)
                 target.isbn = normalizedISBN.isEmpty ? nil : normalizedISBN
@@ -161,14 +235,43 @@ import SwiftData
             }
             target.shelf = shelves.first { $0.id == shelfID }
             try context.save()
-            if !queued && bookID != nil && oldISBN != target.isbn { CoverStore.remove(target.id, scope: libraryScope) }
+            // Totals are separate from the shared catalog and book mutation queue.
+            // The existing book save has succeeded; report a totals failure explicitly.
+            let scope=libraryScope,id=target.id,expectedISBN=EditionISBN.canonical(target.isbn)
+            let fetched=edition.flatMap{$0.isbn==expectedISBN ? $0:nil}
+            do {
+                if let fetched{try readingTracker.recordEdition(fetched,item:id,scope:scope)}
+                else if existing==nil || EditionISBN.canonical(oldISBN) != expectedISBN {
+                    try readingTracker.recordEdition(EditionMetadata(isbn:expectedISBN),item:id,scope:scope)
+                }
+                if pageTouched || chapterTouched {try readingTracker.setOverrides(values,item:id,scope:scope)}
+            }catch{errorMessage="Book saved, but reading totals could not be saved. Open Reading Progress to try again. "+error.localizedDescription;return}
+            let container=context.container
+            Task { @MainActor in
+                if fetched==nil,let expectedISBN,let metadata=try? await EditionMetadataService.lookup(expectedISBN,scope:scope) {
+                    // Do not associate a late network reply with a different edition.
+                    let readContext=ModelContext(container)
+                    if let current=try? readContext.fetch(FetchDescriptor<Book>()).first(where:{$0.id==id}),EditionISBN.canonical(current.isbn)==expectedISBN {
+                        try? readingTracker.recordEdition(metadata,item:id,scope:scope)
+                    }
+                }
+                await readingTracker.sync(scope)
+            }
+            if libraryScope.userID == nil && bookID != nil && oldISBN != target.isbn { CoverStore.remove(target.id, scope: libraryScope) }
             if queued {
-                dismiss(); return
+                let scope=libraryScope; let container=context.container
+                dismiss()
+                Task { _ = try? await CloudBookReader.download(scope:scope,container:container) { !Task.isCancelled && SupabaseManager.shared.client.auth.currentSession?.user.id == scope.userID } }
+                return
             }
             // The book is saved even if the optional cover download fails.
             if let discovery, clean(title) == discovery.title, clean(author) == discovery.author,
                (discovery.isbn ?? "") == normalizedISBN, let url = discovery.cover {
                 try? await CoverStore.download(url, for: target.id, scope: libraryScope)
+                let scope=libraryScope
+                if let all=try? context.fetch(FetchDescriptor<Book>()) {
+                    let ids=Set(all.map(\.id)); Task { await CoverSyncStore.shared.sync(scope:scope,ids:ids) }
+                }
             }
             dismiss()
         } catch {

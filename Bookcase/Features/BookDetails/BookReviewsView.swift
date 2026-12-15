@@ -252,7 +252,15 @@ struct BookReviewsView: View {
         } catch { message = error.localizedDescription }
     }
     private func openEditor() {
-        journalPublic = page?.mine?.journal_public ?? false; stars = page?.mine?.stars ?? 0; spice = page?.mine?.spice; journal = page?.mine?.journal ?? [:]; spoilers = page?.mine?.spoilers ?? false; message = nil; editing = true
+        journalPublic = page?.mine?.journal_public ?? false; stars = page?.mine?.stars ?? 0; spice = page?.mine?.spice; journal = page?.mine?.journal ?? [:]; spoilers = page?.mine?.spoilers ?? false; message = nil
+        if page?.mine == nil, let itemID {
+            let scope = LibraryScope(userID:userID)
+            ReadingTracker.shared.load(scope)
+            let logs = ReadingTracker.shared.logs(scope).filter{$0.item == itemID && $0.journey == ReadingTracker.shared.journey(itemID,scope)}
+            if let start = logs.last?.date { journal["startDate"] = start.formatted(date:.abbreviated,time:.omitted) }
+            if let end = logs.filter(\.finished).last?.date { journal["endDate"] = end.formatted(date:.abbreviated,time:.omitted) }
+        }
+        editing = true
     }
     @MainActor private func save() async {
         guard !busy, stars > 0, book != nil, let itemID else { return }; busy = true; message = nil

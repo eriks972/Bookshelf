@@ -137,7 +137,10 @@ private enum CollectionSyncFailure: LocalizedError {
             .task(id:scope.userID) {
                 guard let user=scope.userID else { return }
                 while !Task.isCancelled {
-                    if phase == .active { await CollectionSyncStore.shared.refresh(user:user,localIDs:Set(books.map(\.id))) }
+                    if phase == .active {
+                        await CollectionSyncStore.shared.refresh(user:user,localIDs:Set(books.map(\.id)))
+                        if !Task.isCancelled,phase == .active { await CoverSyncStore.shared.sync(scope:scope,ids:Set(books.map(\.id))) }
+                    }
                     do { try await Task.sleep(for:.seconds(30)) } catch { return }
                 }
             }
@@ -150,6 +153,7 @@ private enum CollectionSyncFailure: LocalizedError {
     @Query(sort:\Book.dateAdded,order:.reverse) private var books:[Book]
     @ObservedObject private var store=CollectionSyncStore.shared
     @ObservedObject private var mutations=CollectionMutationStore.shared
+    @ObservedObject private var covers=CoverSyncStore.shared
     @Environment(\.modelContext) private var context
     @Environment(\.scenePhase) private var phase
     @State private var mutationError:String?
@@ -162,6 +166,7 @@ private enum CollectionSyncFailure: LocalizedError {
     private var busy:Bool { store.running.contains(user) || mutations.running.contains(user) }
     var body:some View {
         List {
+            ReadingSyncSection()
             Section("Collection") {
                 LabeledContent("Local books",value:String(books.count))
                 LabeledContent("Cloud books",value:remote.map{String($0.count)} ?? "Not verified")
@@ -177,7 +182,21 @@ private enum CollectionSyncFailure: LocalizedError {
                 Button { Task { await refresh() } } label:{ Label("Sync Now",systemImage:"arrow.clockwise") }.disabled(busy)
                 if busy { ProgressView("Checking cloud collection…") }
                 if let error=store.errors[user] { Text(error).foregroundStyle(.secondary) }
-                Text("Account edits and deletions are applied after server confirmation. Imports preserve your local book ID, shelf and cover; guest books are never imported.").font(.footnote).foregroundStyle(.secondary)
+                Text("Edits appear immediately. Pending deletions are hidden, but retained until confirmed. Imports preserve your local book ID, shelf and cover; guest books are never imported.").font(.footnote).foregroundStyle(.secondary)
+            }
+            Section("Cover synchronization") {
+                LabeledContent("Pending cover changes",value:String(covers.pending[user] ?? 0))
+                LabeledContent("Cover downloads in progress or failed",value:String(covers.downloads[user] ?? 0))
+                if let error=covers.errors[user] { Text(error).foregroundStyle(.secondary) }
+                Button("Sync covers now") { Task { await CoverSyncStore.shared.sync(scope:scope,ids:Set(books.map(\.id))) } }.disabled(covers.running.contains(user))
+                if covers.running.contains(user) { ProgressView("Checking covers…") }
+                ForEach(books.filter{covers.conflicts[user]?.contains($0.id)==true}) { book in
+                    VStack(alignment:.leading) {
+                        Text(book.title).font(.headline)
+                        Button("Keep my local cover") { resolveCover(book.id,keepLocal:true) }.disabled(covers.running.contains(user))
+                        Button("Use cloud cover",role:.destructive) { resolveCover(book.id,keepLocal:false) }.disabled(covers.running.contains(user))
+                    }
+                }
             }
             if remote != nil {
                 Section("Local-only books") {
@@ -209,10 +228,10 @@ private enum CollectionSyncFailure: LocalizedError {
                     ForEach(pending) { item in
                         VStack(alignment:.leading) {
                             Text(item.metadata.title)
-                            Text(item.deleting ? "Delete after confirmation" : "Edit after confirmation · \(item.metadata.status)").font(.caption).foregroundStyle(.secondary)
+                            Text(item.deleting ? "Pending deletion" : "Pending edit · \(item.metadata.status)").font(.caption).foregroundStyle(.secondary)
                             if mutations.cancellable[user]?.contains(item.id) == true {
                                 Button("Cancel unsent change",role:.destructive) {
-                                    do { try mutations.cancelUnsent(item.id,user:user); mutationError=nil }
+                                    do { try mutations.cancelUnsent(item.id,user:user,context:context); mutationError=nil }
                                     catch { mutationError=error.localizedDescription }
                                 }.disabled(busy)
                             }
@@ -268,10 +287,15 @@ private enum CollectionSyncFailure: LocalizedError {
         do { try mutations.resolve(conflict,keepLocal:keepLocal,scope:scope,context:context); mutationError=nil; Task { await refresh() } }
         catch { mutationError=error.localizedDescription }
     }
+    private func resolveCover(_ id:UUID,keepLocal:Bool) {
+        do { try covers.resolve(id,keepLocal:keepLocal,scope:scope); mutationError=nil; Task { await covers.sync(scope:scope,ids:Set(books.map(\.id))) } }
+        catch { mutationError=error.localizedDescription }
+    }
     private func refresh() async {
         guard scope.userID==user else { return }
         do { _ = try await CloudBookReader.download(scope:scope,container:context.container) { !Task.isCancelled && scope.userID==user && phase == .active }; mutationError=nil }
         catch { mutationError=error.localizedDescription }
         await store.refresh(user:user,localIDs:Set(books.map(\.id)))
+        await covers.sync(scope:scope,ids:Set(books.map(\.id)))
     }
 }

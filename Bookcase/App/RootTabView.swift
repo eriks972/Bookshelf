@@ -23,6 +23,7 @@ struct RootTabView: View {
             }.tabItem{Label("Log Out",systemImage: "person.crop.circle")}
         }.background {
             CollectionImportWorker()
+            ReadingTrackerWorker()
         }
     }
 }

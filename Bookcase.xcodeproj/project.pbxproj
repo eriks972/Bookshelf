@@ -20,7 +20,10 @@
 		0327277230C498DC00E5BB94 /* BookReviewsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0327276F30C498DC00E5BB94 /* BookReviewsView.swift */; };
 		0327277530C4AB7E00E5BB94 /* RecommendView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0327277330C4AB7E00E5BB94 /* RecommendView.swift */; };
 		0352B0E4828E481CB8B5F4D2 /* Bookcase/Core/Models/Book.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2523C5428CE840F4A3DA9F84 /* Bookcase/Core/Models/Book.swift */; };
+		036448FA30CF6F9B00FD69DC /* CoverSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = 036448F930CF6F9B00FD69DC /* CoverSync.swift */; };
+		036448FC30D0E38600FD69DC /* ReadingTracker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 036448FB30D0E38600FD69DC /* ReadingTracker.swift */; };
 		036A6F7430CECE9A0001B96D /* CollectionSyncView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 036A6F7230CECE9A0001B96D /* CollectionSyncView.swift */; };
+		03C34E3C30D1D57200370CFF /* EditionMetadata.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03C34E3B30D1D57200370CFF /* EditionMetadata.swift */; };
 		093B8D6C61254926ADEA32EE /* Bookcase/Core/Models/Shelf.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB3E7FFBB6D54CBDAE33D628 /* Bookcase/Core/Models/Shelf.swift */; };
 		0A34E8CB84B44C52A3EE5167 /* Bookcase/App/RootTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AED8F0AC293149B3B8FE0164 /* Bookcase/App/RootTabView.swift */; };
 		2B9E69DCFF4E4A509A5E8B0F /* Bookcase/Features/Bookcase/AddBookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBAB1EC633F848B98F26BDC8 /* Bookcase/Features/Bookcase/AddBookView.swift */; };
@@ -45,7 +48,10 @@
 		0327276F30C498DC00E5BB94 /* BookReviewsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = BookReviewsView.swift; path = Bookcase/Features/BookDetails/BookReviewsView.swift; sourceTree = SOURCE_ROOT; };
 		0327277030C498DC00E5BB94 /* ReviewDiscoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReviewDiscoveryView.swift; path = Bookcase/Features/BookDetails/ReviewDiscoveryView.swift; sourceTree = SOURCE_ROOT; };
 		0327277330C4AB7E00E5BB94 /* RecommendView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecommendView.swift; sourceTree = "<group>"; };
+		036448F930CF6F9B00FD69DC /* CoverSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CoverSync.swift; sourceTree = "<group>"; };
+		036448FB30D0E38600FD69DC /* ReadingTracker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReadingTracker.swift; path = Bookcase/Features/Reading/ReadingTracker.swift; sourceTree = "<group>"; };
 		036A6F7230CECE9A0001B96D /* CollectionSyncView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CollectionSyncView.swift; sourceTree = "<group>"; };
+		03C34E3B30D1D57200370CFF /* EditionMetadata.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = EditionMetadata.swift; path = Bookcase/Features/Reading/EditionMetadata.swift; sourceTree = "<group>"; };
 		11265D0889C34F80AA0C7A83 /* Bookcase/Features/Bookcase/LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Features/Bookcase/LibraryView.swift; sourceTree = SOURCE_ROOT; };
 		2523C5428CE840F4A3DA9F84 /* Bookcase/Core/Models/Book.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Core/Models/Book.swift; sourceTree = SOURCE_ROOT; };
 		44833EDAE5554C078E4C7FB6 /* Bookcase/Features/Statistics/StatisticsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Bookcase/Features/Statistics/StatisticsView.swift; sourceTree = SOURCE_ROOT; };
@@ -75,6 +81,7 @@
 		0327274B30C1F6E800E5BB94 /* Backend */ = {
 			isa = PBXGroup;
 			children = (
+				036448F930CF6F9B00FD69DC /* CoverSync.swift */,
 				0327276F30C498DC00E5BB94 /* BookReviewsView.swift */,
 				0327277030C498DC00E5BB94 /* ReviewDiscoveryView.swift */,
 				0327275F30C2202700E5BB94 /* CloudBookReader.swift */,
@@ -150,6 +157,8 @@
 		F77514D02DCF46179471FEF5 = {
 			isa = PBXGroup;
 			children = (
+				03C34E3B30D1D57200370CFF /* EditionMetadata.swift */,
+				036448FB30D0E38600FD69DC /* ReadingTracker.swift */,
 				036A6F7330CECE9A0001B96D /* CloudSync */,
 				0327277430C4AB7E00E5BB94 /* Recommendation */,
 				0327275B30C20D1400E5BB94 /* Authentication */,
@@ -258,9 +267,12 @@
 				0327277530C4AB7E00E5BB94 /* RecommendView.swift in Sources */,
 				A76DEBA8DE124217BF0C0E80 /* Bookcase/Features/BookDetails/BookDetailView.swift in Sources */,
 				2B9E69DCFF4E4A509A5E8B0F /* Bookcase/Features/Bookcase/AddBookView.swift in Sources */,
+				036448FA30CF6F9B00FD69DC /* CoverSync.swift in Sources */,
+				03C34E3C30D1D57200370CFF /* EditionMetadata.swift in Sources */,
 				0327275830C20CFB00E5BB94 /* AccountSession.swift in Sources */,
 				0327275930C20CFB00E5BB94 /* LibraryScope.swift in Sources */,
 				6DAE0B1C71524B6C87F5F698 /* Bookcase/Features/Bookcase/LibraryView.swift in Sources */,
+				036448FC30D0E38600FD69DC /* ReadingTracker.swift in Sources */,
 				3134A4B095DE444E8BA61195 /* Bookcase/Features/Reading/ReadingView.swift in Sources */,
 				5BFE79A41A4A4D7788C970FC /* Bookcase/Features/Statistics/StatisticsView.swift in Sources */,
 			);
@@ -276,13 +288,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Bookcase uses your camera to scan book ISBN barcodes.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.5.8.2;
+				MARKETING_VERSION = 0.5.9.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thomas.bookcase;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
@@ -299,13 +311,13 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CLANG_ENABLE_OBJC_WEAK = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 21;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_NSCameraUsageDescription = "Bookcase uses your camera to scan book ISBN barcodes.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 0.5.8.2;
+				MARKETING_VERSION = 0.5.9.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.thomas.bookcase;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;

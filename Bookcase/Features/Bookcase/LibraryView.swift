@@ -8,7 +8,10 @@ struct LibraryView: View {
     @Environment(\.libraryScope) private var libraryScope
     @Environment(\.modelContext) private var context
     @ObservedObject private var collectionMutations = CollectionMutationStore.shared
-    @Query(sort: \Book.dateAdded, order: .reverse) private var books: [Book]
+    @ObservedObject private var readingTracker = ReadingTracker.shared
+    @AppStorage("library.showReadingProgress") private var showReadingProgress = false
+    @Query(sort: \Book.dateAdded, order: .reverse) private var allBooks: [Book]
+    private var books: [Book] { let hidden=collectionMutations.hiddenIDs(libraryScope.userID); return allBooks.filter{!hidden.contains($0.id)} }
     @Query(sort: \Shelf.name) private var shelves: [Shelf]
     @AppStorage("library.layout") private var layoutRaw = "Shelf"
     private var layout: LibraryLayout { LibraryLayout(rawValue: layoutRaw) ?? .shelves }
@@ -107,7 +110,7 @@ struct LibraryView: View {
         .navigationTitle("Bookcase")
         .task(id: books.map(\.id)) { await refreshRatings() }
         .refreshable { await refreshRatings() }
-        .onAppear { Task { await refreshRatings() } }
+        .onAppear { readingTracker.load(libraryScope); Task { await refreshRatings() } }
         .searchable(text: $search, prompt: "Title, author or ISBN")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -162,6 +165,7 @@ struct LibraryView: View {
                             if !book.author.isEmpty { Text(book.author).foregroundStyle(.secondary) }
                             if let rating = ratings[book.id] { ReviewRatingBadge(stars: rating.average_stars, spice: rating.average_spice) }
                             Text([book.status.title, book.shelf?.name].compactMap { $0 }.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+                            if showReadingProgress, let progress=readingTracker.progress(item:book.id,scope:libraryScope,isbn:book.isbn) { ProgressView(value:progress) { Text(progress.formatted(.percent.precision(.fractionLength(0)))).font(.caption2) }.accessibilityLabel("Reading progress") }
                         }
                     }
                 }.onDelete(perform: delete)
@@ -232,6 +236,8 @@ struct LibraryView: View {
                 Picker("Default theme", selection: $theme) { ForEach(LibraryTheme.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
                 Picker("Book size", selection: $bookSize) { Text("Small").tag(0.8); Text("Medium").tag(1.0); Text("Large").tag(1.25) }
                 Toggle("Show cover captions", isOn: $showTitles)
+                Toggle("Show reading progress", isOn: $showReadingProgress)
+                Text("Progress indicators appear in your interactive bookcase, not in shared PNG exports.").font(.caption).foregroundStyle(.secondary)
                 Text("Physical shelves do not scroll sideways. Extra items appear on additional labeled bays without changing your saved shelves.").font(.caption).foregroundStyle(.secondary)
                 Toggle("Show empty shelves", isOn: $showEmpty)
                 Picker("Furniture style", selection: $frameStyle) { ForEach(ShelfFrame.allCases, id: \.self) { Text($0.rawValue).tag($0) } }
@@ -505,7 +511,8 @@ struct LibraryView: View {
             } else { artwork }
         }
     }
-    private func physicalSpine(_ book: Book, width: CGFloat, height: CGFloat, flat: Bool) -> some View {
+    private func physicalSpine(_ book: Book, width: CGFloat, height: CGFloat, flat: Bool, includeProgress: Bool = false) -> some View {
+        let progress = includeProgress && showReadingProgress ? readingTracker.progress(item:book.id,scope:libraryScope,isbn:book.isbn) : nil
         let hue = Double(PhysicalMetrics.seed(book.id) % 360) / 360
         let textWidth = max(1, (flat ? width : height) - 10)
         let textHeight = max(1, (flat ? height : width) - 3)
@@ -519,12 +526,21 @@ struct LibraryView: View {
                 .frame(width: textWidth, height: textHeight)
                 .rotationEffect(.degrees(flat ? 0 : -90))
         }.frame(width: width, height: height).clipped()
+            .overlay(alignment:.bottom) {
+                if let progress {
+                    ZStack(alignment:.leading) {
+                        Rectangle().fill(.black.opacity(0.65))
+                        Rectangle().fill(Color.mint).frame(width:width*CGFloat(progress))
+                    }.frame(width:width,height:max(1,min(4,height*0.12))).accessibilityHidden(true)
+                }
+            }
             .accessibilityElement(children: .ignore).accessibilityLabel(book.title + ", " + book.author + (flat ? ", flat" : ", upright"))
+            .accessibilityValue(progress.map{$0.formatted(.percent.precision(.fractionLength(0))) + " read"} ?? "")
     }
     @ViewBuilder private func physicalBook(_ book: Book, width: CGFloat, height: CGFloat, flat: Bool, shelfID: UUID?, interactive: Bool) -> some View {
         if interactive {
             let link = NavigationLink { BookDetailView(book: book) } label: {
-                physicalSpine(book, width: width, height: height, flat: flat)
+                physicalSpine(book, width: width, height: height, flat: flat, includeProgress:true)
             }.buttonStyle(.plain)
             if canArrange {
                 link.onDrag { NSItemProvider(object: book.id.uuidString as NSString) }
@@ -556,7 +572,12 @@ struct LibraryView: View {
         if let target, !books.contains(where: { $0.id == target && $0.shelf?.id == destination }) { return false }
         let shelf = shelves.first { $0.id == destination }
         if destination != nil && shelf == nil { return false }
-        let snapshot = customBooks
+        // Preserve the order entry for books hidden by a pending deletion.
+        let ranks=Dictionary(orderIDs.enumerated().map{($0.element,$0.offset)},uniquingKeysWith:min)
+        let snapshot = allBooks.sorted { a,b in
+            let x=ranks[a.id] ?? Int.max, y=ranks[b.id] ?? Int.max
+            if x != y { return x < y }; if a.dateAdded != b.dateAdded { return a.dateAdded < b.dateAdded }; return a.id.uuidString < b.id.uuidString
+        }
         let last = snapshot.last(where: { $0.id != id && $0.shelf?.id == destination })?.id
         let ordered = LibraryOrdering.moving(id, in: snapshot.map(\.id), before: target, after: last)
         book.shelf = shelf
@@ -571,6 +592,7 @@ struct LibraryView: View {
                     .clipped().clipShape(RoundedRectangle(cornerRadius: 3))
                     .shadow(color: .black.opacity(0.22), radius: 2, x: 2, y: 2)
                 if let rating = ratings[book.id] { ReviewRatingBadge(stars: rating.average_stars, spice: rating.average_spice) }
+                if showReadingProgress, let progress=readingTracker.progress(item:book.id,scope:libraryScope,isbn:book.isbn) { ProgressView(value:progress) { Text(progress.formatted(.percent.precision(.fractionLength(0)))).font(.caption2) }.accessibilityLabel("Reading progress") }
                 if showTitles {
                     Text(book.title).font(.system(size: 11, weight: .medium)).lineLimit(2)
                         .multilineTextAlignment(.center).foregroundStyle(.primary)
@@ -684,7 +706,11 @@ struct LibraryView: View {
     private func delete(_ offsets: IndexSet) {
         let snapshot = visibleBooks
         if let user = libraryScope.userID {
-            do { try CollectionMutationStore.shared.enqueueDeletes(offsets.map { snapshot[$0] }, user: user) }
+            do {
+                try CollectionMutationStore.shared.enqueueDeletes(offsets.map { snapshot[$0] }, user: user)
+                let scope=libraryScope; let container=context.container
+                Task { _ = try? await CloudBookReader.download(scope:scope,container:container) { !Task.isCancelled && SupabaseManager.shared.client.auth.currentSession?.user.id == user } }
+            }
             catch { errorMessage = error.localizedDescription }
             return
         }
@@ -933,10 +959,18 @@ enum CoverStore {
     static func file(_ id: UUID, scope: LibraryScope) -> URL {
         scope.coversDirectory.appendingPathComponent(id.uuidString + ".jpg")
     }
-    static func remove(_ id: UUID, scope: LibraryScope) { try? FileManager.default.removeItem(at: file(id, scope: scope)); notify(scope) }
-    private static func notify(_ scope: LibraryScope) {
+    @MainActor static func remove(_ id: UUID, scope: LibraryScope) { try? FileManager.default.removeItem(at: file(id, scope: scope)); notify(scope) }
+    @MainActor static func removeRequested(_ id:UUID,scope:LibraryScope) throws {
+        try CoverSyncStore.markRemoval(id,scope)
+        let url=file(id,scope:scope)
+        if FileManager.default.fileExists(atPath:url.path) { try FileManager.default.removeItem(at:url) }
+        notify(scope)
+    }
+    @MainActor static func notify(_ scope: LibraryScope) {
         let defaults = scope.defaults
-        defaults.set(defaults.integer(forKey: "covers.revision") + 1, forKey: "covers.revision")
+        let next=defaults.integer(forKey: "covers.revision") + 1
+        defaults.set(next, forKey: "covers.revision")
+        CoverImageChanges.shared.didChangeImage(scope:scope,revision:next)
     }
     @MainActor static func download(_ url: URL, for id: UUID, scope: LibraryScope) async throws {
         let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 20))
@@ -947,17 +981,19 @@ enum CoverStore {
         let destination = file(id, scope: scope)
         try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         try jpeg.write(to: destination, options: .atomic)
+        CoverSyncStore.clearRemoval(id,scope)
         notify(scope)
     }
 }
 struct StoredCoverView: View {
     @Environment(\.libraryScope) private var libraryScope
     @AppStorage("covers.revision") private var revision = 0
+    @ObservedObject private var coverChanges=CoverImageChanges.shared
     let book: Book
     var trimMargins = false
     var body: some View {
-        let _ = revision
-        if let image = trimMargins ? CoverPreviewCache.image(id: book.id, revision: revision, scope: libraryScope) : UIImage(contentsOfFile: CoverStore.file(book.id, scope: libraryScope).path) {
+        let currentRevision=coverChanges.imageRevisions[libraryScope.key] ?? revision
+        if let image = trimMargins ? CoverPreviewCache.image(id: book.id, revision: currentRevision, scope: libraryScope) : UIImage(contentsOfFile: CoverStore.file(book.id, scope: libraryScope).path) {
             Image(uiImage: image)
                 .resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .accessibilityHidden(true)

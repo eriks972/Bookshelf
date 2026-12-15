@@ -92,11 +92,32 @@ private enum SyncFailure: LocalizedError {
         pending[user]=disk.pending; last[user]=disk.last
         cancellable[user]=Set(disk.pending.filter{!disk.attempted.contains($0.id)}.map(\.id))
     }
-    func cancelUnsent(_ id:UUID,user:UUID) throws {
+    func cancelUnsent(_ id:UUID,user:UUID,context:ModelContext) throws {
         guard !running.contains(user) else { throw SyncFailure.busy }
         var disk=try load(user)
         guard disk.pending.contains(where:{$0.id==id}),!disk.attempted.contains(id) else { throw SyncFailure.pending }
+        if let m=disk.pending.first(where:{$0.id==id}), !m.deleting,
+           let baseline=disk.baseline[m.item],
+           let book=try context.fetch(FetchDescriptor<Book>()).first(where:{$0.id==m.item}) {
+            guard !context.hasChanges else { throw SyncFailure.busy }
+            baseline.metadata.apply(to:book)
+            do { try context.save() } catch { context.rollback(); throw error }
+        }
         disk.pending.removeAll{$0.id==id}; try save(disk,user)
+    }
+    func hiddenIDs(_ user:UUID?) -> Set<UUID> {
+        guard let user else { return [] }
+        return Set((pending[user] ?? []).filter{$0.deleting}.map(\.item))
+    }
+    // Local effects are recoverable from the durable queue after a process restart.
+    func restoreOptimistic(scope:LibraryScope,context:ModelContext) throws {
+        guard let user=scope.userID,!running.contains(user),!context.hasChanges, SupabaseManager.shared.client.auth.currentSession?.user.id==user else { return }
+        let disk=try load(user); publish(disk,user)
+        let books=try context.fetch(FetchDescriptor<Book>())
+        for m in disk.pending where !m.deleting {
+            if let b=books.first(where:{$0.id==m.item}), SyncMetadata(b) != m.metadata { m.metadata.apply(to:b) }
+        }
+        do { if context.hasChanges { try context.save() } } catch { context.rollback(); throw error }
     }
     func mayImport(_ id:UUID,user:UUID) throws -> Bool {
         let disk=try load(user)
@@ -142,15 +163,18 @@ private enum SyncFailure: LocalizedError {
     }
     func sync(scope:LibraryScope,container:ModelContainer,stillActive:@MainActor ()->Bool) async throws -> Int {
         guard let user=scope.userID,!running.contains(user) else { return 0 }
+        try restoreOptimistic(scope:scope,context:container.mainContext)
         running.insert(user); defer { running.remove(user) }
         do {
             var disk=try load(user); publish(disk,user)
-            _=try await snapshot(user)
             func verify() throws { try Task.checkCancellation(); guard stillActive(),SupabaseManager.shared.client.auth.currentSession?.user.id==user else { throw SyncFailure.account } }
             try verify()
+            // One snapshot for idle reconciliation; verify connectivity before marking a new request sent.
+            let initial = try await snapshot(user); try verify()
+            var sent = false
             for m in disk.pending where !disk.accepted.contains(m.id) && !disk.conflicts.contains(m.item) {
                 let c=try await ReviewCommunity.client(user); try verify()
-                disk.attempted.insert(m.id); try save(disk,user)
+                disk.attempted.insert(m.id); try save(disk,user); sent = true
                 let result:String=try await c.rpc("bookcase_mutate_collection",params:SyncRPC(m,user:user)).execute().value
                 try verify()
                 switch result {
@@ -160,7 +184,7 @@ private enum SyncFailure: LocalizedError {
                 }
                 try save(disk,user)
             }
-            let snap=try await snapshot(user); try verify()
+            let snap = sent ? try await snapshot(user) : initial; try verify()
             let rows=Dictionary(uniqueKeysWithValues:snap.rows.map{($0.id,$0)})
             let tombstones=Set(snap.deleted); remote[user]=rows; deleted[user]=tombstones
             let context=container.mainContext
@@ -235,6 +259,7 @@ private enum SyncFailure: LocalizedError {
             }
         }
         try save(disk,user); differences[user]?.removeAll{$0.id==difference.id}
+        if keepLocal { try restoreOptimistic(scope:scope,context:context) }
     }
 }
 
